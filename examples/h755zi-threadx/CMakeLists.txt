@@ -13,45 +13,34 @@ include(vendors/threadx/netxduo)
 include(vendors/threadx/usbx)
 include(vendors/threadx/guix)
 
-# Vendor package versions are chosen here, not in the module. Override on the
-# command line, e.g. -DTHREADX_KERNEL_VERSION=v6.5.1.202602_rel. A commit hash
-# also works.
-if(NOT DEFINED CMSIS_CORE_VERSION)
-  set(CMSIS_CORE_VERSION v6.1.0)
-endif()
-if(NOT DEFINED ST_CMSIS_DEVICE_H7_VERSION)
-  set(ST_CMSIS_DEVICE_H7_VERSION v1.10.7)
-endif()
-if(NOT DEFINED ST_HAL_H7_VERSION)
-  set(ST_HAL_H7_VERSION v1.11.6)
-endif()
-if(NOT DEFINED THREADX_KERNEL_VERSION)
-  set(THREADX_KERNEL_VERSION v6.5.2.202603_rel)
-endif()
-if(NOT DEFINED SEGGER_RTT_VERSION)
-  set(SEGGER_RTT_VERSION V8.58.0)
-endif()
-if(NOT DEFINED SEGGER_SYSTEMVIEW_VERSION)
-  set(SEGGER_SYSTEMVIEW_VERSION V4.12.0)
-endif()
-# The middleware follows the kernel release unless set separately.
-foreach(component FILEX LEVELX NETXDUO USBX GUIX)
-  if(NOT DEFINED THREADX_${component}_VERSION)
-    set(THREADX_${component}_VERSION ${THREADX_KERNEL_VERSION})
-  endif()
-endforeach()
+# Package directories, given by the person building (see
+# ../common/packages.cmake); nothing is downloaded.
+include("${CMAKE_CURRENT_SOURCE_DIR}/../common/packages.cmake")
+example_package_dirs(
+  CMSIS_CORE_DIR
+  ST_CMSIS_DEVICE_H7_DIR
+  ST_HAL_H7_DIR
+  THREADX_KERNEL_DIR
+  THREADX_FILEX_DIR
+  THREADX_LEVELX_DIR
+  THREADX_NETXDUO_DIR
+  THREADX_USBX_DIR
+  THREADX_GUIX_DIR
+  SEGGER_RTT_DIR
+  SEGGER_SYSTEMVIEW_DIR
+)
 
-arm_fetch_cmsis_core(GIT_TAG ${CMSIS_CORE_VERSION})
-st_fetch_cmsis_device(FAMILY H7 GIT_TAG ${ST_CMSIS_DEVICE_H7_VERSION})
-st_fetch_hal(FAMILY H7 GIT_TAG ${ST_HAL_H7_VERSION})
-threadx_fetch_kernel(GIT_TAG ${THREADX_KERNEL_VERSION})
-threadx_fetch_filex(GIT_TAG ${THREADX_FILEX_VERSION})
-threadx_fetch_levelx(GIT_TAG ${THREADX_LEVELX_VERSION})
-threadx_fetch_netxduo(GIT_TAG ${THREADX_NETXDUO_VERSION})
-threadx_fetch_usbx(GIT_TAG ${THREADX_USBX_VERSION})
-threadx_fetch_guix(GIT_TAG ${THREADX_GUIX_VERSION})
-segger_fetch_rtt(GIT_TAG ${SEGGER_RTT_VERSION})
-segger_fetch_systemview(GIT_TAG ${SEGGER_SYSTEMVIEW_VERSION})
+arm_use_cmsis_core(SOURCE_DIR "${CMSIS_CORE_DIR}")
+st_use_cmsis_device(FAMILY H7 SOURCE_DIR "${ST_CMSIS_DEVICE_H7_DIR}")
+st_use_hal(FAMILY H7 SOURCE_DIR "${ST_HAL_H7_DIR}")
+threadx_use_kernel(SOURCE_DIR "${THREADX_KERNEL_DIR}")
+threadx_use_filex(SOURCE_DIR "${THREADX_FILEX_DIR}")
+threadx_use_levelx(SOURCE_DIR "${THREADX_LEVELX_DIR}")
+threadx_use_netxduo(SOURCE_DIR "${THREADX_NETXDUO_DIR}")
+threadx_use_usbx(SOURCE_DIR "${THREADX_USBX_DIR}")
+threadx_use_guix(SOURCE_DIR "${THREADX_GUIX_DIR}")
+segger_use_rtt(SOURCE_DIR "${SEGGER_RTT_DIR}")
+segger_use_systemview(SOURCE_DIR "${SEGGER_SYSTEMVIEW_DIR}")
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/../common/stm32h755zi/stm32h755zi.cmake")
 

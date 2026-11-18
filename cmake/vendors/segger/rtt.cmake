@@ -2,9 +2,8 @@
 #
 #   include(vendors/segger/rtt)
 #
-#   segger_fetch_rtt(
-#     GIT_TAG <tag|commit>          # chosen by the project, e.g. V8.58.0
-#     [GIT_REPOSITORY <url>])       # default: SEGGERMicro/RTT
+#   segger_use_rtt(
+#     SOURCE_DIR <dir>)             # checkout of SEGGERMicro/RTT
 #
 #   segger_add_rtt(<name>           # may be namespaced, e.g. board::rtt_cm7
 #     CHIP <chip target>            # provides the CPU flags
@@ -26,33 +25,22 @@
 
 include_guard(GLOBAL)
 
-if(NOT COMMAND mcu_fetch_package)
+if(NOT COMMAND mcu_use_package)
   message(FATAL_ERROR "vendors/segger/rtt: include(mcu) first")
 endif()
 
-function(segger_fetch_rtt)
-  cmake_parse_arguments(PARSE_ARGV 0 arg "" "GIT_REPOSITORY;GIT_TAG" "")
-  set(context "segger_fetch_rtt()")
+function(segger_use_rtt)
+  cmake_parse_arguments(PARSE_ARGV 0 arg "" "SOURCE_DIR" "")
+  set(context "segger_use_rtt()")
 
   if(arg_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR "${context}: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}")
   endif()
-  if(NOT arg_GIT_TAG)
-    message(FATAL_ERROR "${context}: GIT_TAG is required (e.g. V8.58.0)")
-  endif()
-  if(NOT arg_GIT_REPOSITORY)
-    set(arg_GIT_REPOSITORY https://github.com/SEGGERMicro/RTT.git)
-  endif()
-
-  mcu_fetch_package(segger_rtt
-    GIT_REPOSITORY ${arg_GIT_REPOSITORY}
-    GIT_TAG ${arg_GIT_TAG}
-    SPARSE_PATHS RTT Config Syscalls
-    OUT_SOURCE_DIR source_dir
+  mcu_use_package(segger_rtt
+    SOURCE_DIR "${arg_SOURCE_DIR}"
+    REQUIRED_FILES RTT/SEGGER_RTT.c
+    CONTEXT "${context}"
   )
-  if(NOT EXISTS "${source_dir}/RTT/SEGGER_RTT.c")
-    message(FATAL_ERROR "${context}: ${source_dir} is not SEGGER RTT (RTT/SEGGER_RTT.c missing)")
-  endif()
 endfunction()
 
 function(segger_add_rtt name)
@@ -68,7 +56,7 @@ function(segger_add_rtt name)
   if(NOT TARGET ${arg_CHIP})
     message(FATAL_ERROR "${context}: unknown chip '${arg_CHIP}'. Call mcu_add_chip() first.")
   endif()
-  mcu_get_package_dir(segger_rtt dir "Call segger_fetch_rtt(GIT_TAG <tag>) first.")
+  mcu_get_package_dir(segger_rtt dir "Call segger_use_rtt(SOURCE_DIR <dir>) first.")
 
   if(arg_CONFIG)
     if(NOT TARGET ${arg_CONFIG})

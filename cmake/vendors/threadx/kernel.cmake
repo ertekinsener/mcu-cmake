@@ -2,9 +2,8 @@
 #
 #   include(vendors/threadx/kernel)
 #
-#   threadx_fetch_kernel(
-#     GIT_TAG <tag|commit>          # chosen by the project, e.g. v6.5.2.202603_rel
-#     [GIT_REPOSITORY <url>])       # default: eclipse-threadx/threadx
+#   threadx_use_kernel(
+#     SOURCE_DIR <dir>)             # checkout of eclipse-threadx/threadx
 #
 #   threadx_add_kernel(<name>       # may be namespaced, e.g. board::rtos_cm7
 #     CHIP <chip target>            # provides the CPU flags
@@ -33,8 +32,8 @@ include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/common.cmake")
 
-function(threadx_fetch_kernel)
-  _threadx_fetch(threadx_kernel "threadx_fetch_kernel()" threadx common/inc/tx_api.h "common;ports" ${ARGN})
+function(threadx_use_kernel)
+  _threadx_use(threadx_kernel "threadx_use_kernel()" common/inc/tx_api.h ${ARGN})
 endfunction()
 
 function(threadx_add_kernel name)
@@ -61,7 +60,7 @@ function(threadx_add_kernel name)
   endif()
 
   mcu_get_package_dir(threadx_kernel kernel_dir
-    "Call threadx_fetch_kernel(GIT_TAG <tag>) first.")
+    "Call threadx_use_kernel(SOURCE_DIR <dir>) first.")
 
   set(port_dir "${kernel_dir}/ports/${arg_PORT}/gnu")
   if(NOT EXISTS "${port_dir}/inc/tx_port.h")

@@ -3,37 +3,24 @@
 
 include_guard(GLOBAL)
 
-if(NOT COMMAND mcu_fetch_package)
+if(NOT COMMAND mcu_use_package)
   message(FATAL_ERROR "vendors/threadx: include(mcu) first")
 endif()
 
-# _threadx_fetch(<package> <context> <repo name> <check file> <sparse paths>
-#                [GIT_TAG ...] [GIT_REPOSITORY ...])
+# _threadx_use(<package> <context> <check file> SOURCE_DIR <dir>)
 #
-# Fetches eclipse-threadx/<repo name> (or GIT_REPOSITORY), only the
-# directories in <sparse paths> (a ;-list), and checks that <check file>
-# exists in it.
-function(_threadx_fetch package context repo_name check_file sparse_paths)
-  cmake_parse_arguments(PARSE_ARGV 5 arg "" "GIT_REPOSITORY;GIT_TAG" "")
+# Registers a checkout of an eclipse-threadx repository (kernel, filex, ...)
+# and checks that <check file> exists in it.
+function(_threadx_use package context check_file)
+  cmake_parse_arguments(PARSE_ARGV 3 arg "" "SOURCE_DIR" "")
   if(arg_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR "${context}: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}")
   endif()
-  if(NOT arg_GIT_TAG)
-    message(FATAL_ERROR "${context}: GIT_TAG is required (e.g. v6.5.2.202603_rel)")
-  endif()
-  if(NOT arg_GIT_REPOSITORY)
-    set(arg_GIT_REPOSITORY https://github.com/eclipse-threadx/${repo_name}.git)
-  endif()
-
-  mcu_fetch_package(${package}
-    GIT_REPOSITORY ${arg_GIT_REPOSITORY}
-    GIT_TAG ${arg_GIT_TAG}
-    SPARSE_PATHS ${sparse_paths}
-    OUT_SOURCE_DIR source_dir
+  mcu_use_package(${package}
+    SOURCE_DIR "${arg_SOURCE_DIR}"
+    REQUIRED_FILES ${check_file}
+    CONTEXT "${context}"
   )
-  if(NOT EXISTS "${source_dir}/${check_file}")
-    message(FATAL_ERROR "${context}: ${source_dir} is not ${repo_name} (${check_file} missing)")
-  endif()
 endfunction()
 
 # _threadx_require_header(<context> <target> <header> <hint>)

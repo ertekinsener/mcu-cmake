@@ -1,7 +1,7 @@
 @startuml repo-structure
 ' Repository layout of mcu-cmake: a vendor-neutral core, one file per vendor
-' package, and vendor code fetched from upstream git at versions chosen by
-' the application.
+' package, and vendor code read from directories the application gives
+' (submodules, local copies); nothing is downloaded.
 
 title mcu-cmake repository / dependency structure
 
@@ -16,29 +16,29 @@ package "github.com/<you>/mcu-cmake (build infra)" as INFRA {
     [chip.cmake\nmcu_add_chip()] as I_CHIP
     [arch/arm.cmake\nCortex-M flags] as I_ARCH
     [linker.cmake + linker/default.ld.in] as I_LD
-    [package.cmake\nmcu_fetch_package()\ngit, sparse, no pinned versions] as I_PKG
+    [package.cmake\nmcu_use_package()\ndirectories, no downloads] as I_PKG
     [naming.cmake\nmcu_add_named_library()\nns::name -> ALIAS] as I_NAME
     [runtime.cmake + runtime/] as I_RT
     [outputs.cmake, support_targets.cmake] as I_MISC
   }
   package "cmake/vendors/arm" {
-    [cmsis_core.cmake\narm_fetch_cmsis_core()] as V_CORE
+    [cmsis_core.cmake\narm_use_cmsis_core()] as V_CORE
   }
   package "cmake/vendors/st" {
-    [cmsis_device.cmake\nst_fetch_cmsis_device()\nst_add_cmsis_startup()] as V_DEV
-    [hal.cmake\nst_fetch_hal()\nst_add_hal()] as V_HAL
+    [cmsis_device.cmake\nst_use_cmsis_device()\nst_add_cmsis_startup()] as V_DEV
+    [hal.cmake\nst_use_hal()\nst_add_hal()] as V_HAL
   }
   package "cmake/vendors/freertos" {
-    [kernel.cmake\nfreertos_fetch_kernel()\nfreertos_add_kernel()] as V_RTOS
+    [kernel.cmake\nfreertos_use_kernel()\nfreertos_add_kernel()] as V_RTOS
   }
   package "cmake/vendors/threadx" {
-    [kernel.cmake\nthreadx_fetch_kernel()\nthreadx_add_kernel()] as V_TX
+    [kernel.cmake\nthreadx_use_kernel()\nthreadx_add_kernel()] as V_TX
     [filex / levelx / netxduo /\nusbx / guix .cmake\nthreadx_add_<component>(KERNEL ...)] as V_TXMW
     [common.cmake\nshared helpers] as V_TXC
   }
   package "cmake/vendors/segger" {
-    [rtt.cmake\nsegger_fetch_rtt()\nsegger_add_rtt()] as V_RTT
-    [systemview.cmake\nsegger_fetch_systemview()\nsegger_add_systemview(RTT, OS)\n+ systemview/ ThreadX hooks] as V_SV
+    [rtt.cmake\nsegger_use_rtt()\nsegger_add_rtt()] as V_RTT
+    [systemview.cmake\nsegger_use_systemview()\nsegger_add_systemview(RTT, OS)\n+ systemview/ ThreadX hooks] as V_SV
   }
   package "tools" {
     [sysview-bridge (Rust, probe-rs)\nRTT "SysView" channel <-> TCP 19111\nSystemView IP recorder] as T_BRIDGE
@@ -48,7 +48,7 @@ package "github.com/<you>/mcu-cmake (build infra)" as INFRA {
   }
 }
 
-cloud "Upstream git (unmodified)" as UP {
+folder "Vendor packages (unmodified; submodules or local copies)" as UP {
   [ARM-software/CMSIS_6] as U_CORE
   [STMicroelectronics/cmsis-device-<family>] as U_DEV
   [STMicroelectronics/stm32<family>xx-hal-driver] as U_HAL
@@ -66,7 +66,7 @@ package "github.com/<you>/firmware-xyz (application)" as APP {
   [src/*.cc] as A_SRC
 }
 
-A_CML --> INFRA : FetchContent / add_subdirectory
+A_CML --> INFRA : submodule, CMAKE_MODULE_PATH
 A_PRESETS ..> I_TC : toolchainFile
 I_CHIP ..> I_ARCH : ARCH handler
 V_CORE ..> I_PKG
@@ -75,24 +75,24 @@ V_HAL ..> I_PKG
 V_DEV ..> I_RT
 V_DEV --> V_CORE
 V_HAL --> V_DEV
-I_PKG --> U_CORE : git, sparse
-I_PKG --> U_DEV : git, sparse
-I_PKG --> U_HAL : git, sparse
+I_PKG --> U_CORE : SOURCE_DIR
+I_PKG --> U_DEV : SOURCE_DIR
+I_PKG --> U_HAL : SOURCE_DIR
 V_RTOS ..> I_PKG
-I_PKG --> U_RTOS : git, sparse
+I_PKG --> U_RTOS : SOURCE_DIR
 V_TX ..> I_PKG
 V_TXMW ..> V_TX : KERNEL
 V_TXMW ..> V_TXC
 V_TX ..> V_TXC
-I_PKG --> U_TX : git, sparse
-I_PKG --> U_TXMW : git, sparse
+I_PKG --> U_TX : SOURCE_DIR
+I_PKG --> U_TXMW : SOURCE_DIR
 V_RTT ..> I_PKG
-I_PKG --> U_RTT : git, sparse
+I_PKG --> U_RTT : SOURCE_DIR
 V_SV ..> I_PKG
 V_SV ..> V_RTT : RTT target
 V_SV ..> V_RTOS : OS_TARGET
 V_SV ..> V_TX : OS_TARGET
-I_PKG --> U_SV : git, sparse
+I_PKG --> U_SV : SOURCE_DIR
 T_BRIDGE ..> V_SV : host side of\nthe SysView channel
 V_OTHER ..> I_PKG
 

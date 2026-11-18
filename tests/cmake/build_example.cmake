@@ -1,8 +1,10 @@
 # Configures and builds one example with warnings as errors (cmake -P).
 #
 #   -DSOURCE_DIR=<example> -DBINARY_DIR=<tree> -DBUILD_TYPE=<config>
-#   -DTOOLCHAIN=<file> -DGENERATOR=<name>
-#   [-DDEPS_FROM=<dir with *-src>] [-DDEPS_FROM_TREE=<configured build tree>]
+#   -DTOOLCHAIN=<file> -DGENERATOR=<name> [-DARGS=<-D...;-D...>]
+#
+# ARGS carries the toolchain root and the package directories
+# (ARM_TOOLCHAIN_PATH, CMSIS_CORE_DIR, ...) to the example's configuration.
 #
 # CMAKE_COMPILE_WARNING_AS_ERROR covers the compiler. CMake's
 # CMAKE_LINK_WARNING_AS_ERROR has no effect here: the toolchain file detects
@@ -10,9 +12,6 @@
 # trees therefore link with -Wl,--fatal-warnings (test only; the examples
 # themselves set no global flags), and the build output is scanned for
 # "warning:" as well.
-#
-# DEPS_FROM_TREE reuses every package of another tree: its _deps/*-src and the
-# FETCHCONTENT_SOURCE_DIR_* entries of its cache.
 
 foreach(var SOURCE_DIR BINARY_DIR BUILD_TYPE TOOLCHAIN GENERATOR)
   if(NOT DEFINED ${var})
@@ -26,34 +25,8 @@ set(configure_args
   -DCMAKE_BUILD_TYPE=${BUILD_TYPE}
   -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
   "-DCMAKE_EXE_LINKER_FLAGS=-Wl,--fatal-warnings"
+  ${ARGS}
 )
-
-# Reuse fetched packages: FETCHCONTENT_SOURCE_DIR_<NAME> per *-src tree.
-if(DEPS_FROM AND IS_DIRECTORY "${DEPS_FROM}")
-  file(GLOB package_dirs LIST_DIRECTORIES true "${DEPS_FROM}/*-src")
-  foreach(package_dir IN LISTS package_dirs)
-    get_filename_component(package "${package_dir}" NAME)
-    string(REGEX REPLACE "-src$" "" package "${package}")
-    string(TOUPPER "${package}" package)
-    list(APPEND configure_args "-DFETCHCONTENT_SOURCE_DIR_${package}=${package_dir}")
-  endforeach()
-endif()
-
-if(DEPS_FROM_TREE AND EXISTS "${DEPS_FROM_TREE}/CMakeCache.txt")
-  file(GLOB package_dirs LIST_DIRECTORIES true "${DEPS_FROM_TREE}/_deps/*-src")
-  foreach(package_dir IN LISTS package_dirs)
-    get_filename_component(package "${package_dir}" NAME)
-    string(REGEX REPLACE "-src$" "" package "${package}")
-    string(TOUPPER "${package}" package)
-    list(APPEND configure_args "-DFETCHCONTENT_SOURCE_DIR_${package}=${package_dir}")
-  endforeach()
-  file(STRINGS "${DEPS_FROM_TREE}/CMakeCache.txt" overrides
-    REGEX "^FETCHCONTENT_SOURCE_DIR_[A-Z0-9_]+:PATH=.+$")
-  foreach(override IN LISTS overrides)
-    string(REGEX REPLACE ":PATH=" "=" override "${override}")
-    list(APPEND configure_args "-D${override}")
-  endforeach()
-endif()
 
 execute_process(
   COMMAND ${CMAKE_COMMAND} ${configure_args}

@@ -2,9 +2,8 @@
 #
 #   include(vendors/segger/systemview)
 #
-#   segger_fetch_systemview(
-#     GIT_TAG <tag|commit>          # chosen by the project, e.g. V4.12.0
-#     [GIT_REPOSITORY <url>])       # default: SEGGERMicro/SystemView
+#   segger_use_systemview(
+#     SOURCE_DIR <dir>)             # checkout of SEGGERMicro/SystemView
 #
 #   segger_add_systemview(<name>    # may be namespaced, e.g. board::sysview_cm7
 #     RTT <rtt target>              # from segger_add_rtt(); SystemView records
@@ -33,35 +32,24 @@
 
 include_guard(GLOBAL)
 
-if(NOT COMMAND mcu_fetch_package)
+if(NOT COMMAND mcu_use_package)
   message(FATAL_ERROR "vendors/segger/systemview: include(mcu) first")
 endif()
 
 set(_SEGGER_SYSVIEW_MODULE_DIR "${CMAKE_CURRENT_LIST_DIR}/systemview")
 
-function(segger_fetch_systemview)
-  cmake_parse_arguments(PARSE_ARGV 0 arg "" "GIT_REPOSITORY;GIT_TAG" "")
-  set(context "segger_fetch_systemview()")
+function(segger_use_systemview)
+  cmake_parse_arguments(PARSE_ARGV 0 arg "" "SOURCE_DIR" "")
+  set(context "segger_use_systemview()")
 
   if(arg_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR "${context}: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}")
   endif()
-  if(NOT arg_GIT_TAG)
-    message(FATAL_ERROR "${context}: GIT_TAG is required (e.g. V4.12.0)")
-  endif()
-  if(NOT arg_GIT_REPOSITORY)
-    set(arg_GIT_REPOSITORY https://github.com/SEGGERMicro/SystemView.git)
-  endif()
-
-  mcu_fetch_package(segger_systemview
-    GIT_REPOSITORY ${arg_GIT_REPOSITORY}
-    GIT_TAG ${arg_GIT_TAG}
-    SPARSE_PATHS SEGGER SYSVIEW Config Sample
-    OUT_SOURCE_DIR source_dir
+  mcu_use_package(segger_systemview
+    SOURCE_DIR "${arg_SOURCE_DIR}"
+    REQUIRED_FILES SYSVIEW/SEGGER_SYSVIEW.c
+    CONTEXT "${context}"
   )
-  if(NOT EXISTS "${source_dir}/SYSVIEW/SEGGER_SYSVIEW.c")
-    message(FATAL_ERROR "${context}: ${source_dir} is not SEGGER SystemView (SYSVIEW/SEGGER_SYSVIEW.c missing)")
-  endif()
 endfunction()
 
 function(segger_add_systemview name)
@@ -86,7 +74,7 @@ function(segger_add_systemview name)
   if(arg_OS_TARGET AND NOT TARGET ${arg_OS_TARGET})
     message(FATAL_ERROR "${context}: unknown OS_TARGET '${arg_OS_TARGET}'")
   endif()
-  mcu_get_package_dir(segger_systemview dir "Call segger_fetch_systemview(GIT_TAG <tag>) first.")
+  mcu_get_package_dir(segger_systemview dir "Call segger_use_systemview(SOURCE_DIR <dir>) first.")
 
   set(sources "${dir}/SYSVIEW/SEGGER_SYSVIEW.c")
   set(includes "${dir}/SEGGER" "${dir}/SYSVIEW")

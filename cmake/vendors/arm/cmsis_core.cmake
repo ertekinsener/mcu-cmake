@@ -1,39 +1,31 @@
 # Arm CMSIS-Core headers, shared by all Cortex-M vendors.
 #
 #   include(vendors/arm/cmsis_core)
-#   arm_fetch_cmsis_core(
-#     GIT_TAG <tag|commit>          # chosen by the project, e.g. v6.1.0
-#     [GIT_REPOSITORY <url>])       # default: ARM-software/CMSIS_6
+#   arm_use_cmsis_core(
+#     SOURCE_DIR <dir>)             # e.g. a checkout of ARM-software/CMSIS_6
 #
-# Creates the header-only target arm::cmsis_core. Both the Arm layout
-# (CMSIS/Core/Include) and vendor mirrors with a top-level Include/ (e.g.
-# STMicroelectronics/cmsis_core) are accepted.
+# Creates the header-only target arm::cmsis_core. The Arm layout
+# (CMSIS/Core/Include), vendor mirrors with a top-level Include/ (e.g.
+# STMicroelectronics/cmsis_core) and the Drivers/CMSIS directory of an
+# STM32Cube package (Include/) are accepted.
 
 include_guard(GLOBAL)
 
-if(NOT COMMAND mcu_fetch_package)
+if(NOT COMMAND mcu_use_package)
   message(FATAL_ERROR "vendors/arm/cmsis_core: include(mcu) first")
 endif()
 
-function(arm_fetch_cmsis_core)
-  cmake_parse_arguments(PARSE_ARGV 0 arg "" "GIT_REPOSITORY;GIT_TAG" "")
-  set(context "arm_fetch_cmsis_core()")
+function(arm_use_cmsis_core)
+  cmake_parse_arguments(PARSE_ARGV 0 arg "" "SOURCE_DIR" "")
+  set(context "arm_use_cmsis_core()")
 
   if(arg_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR "${context}: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}")
   endif()
-  if(NOT arg_GIT_TAG)
-    message(FATAL_ERROR "${context}: GIT_TAG is required (e.g. v6.1.0)")
-  endif()
-  if(NOT arg_GIT_REPOSITORY)
-    set(arg_GIT_REPOSITORY https://github.com/ARM-software/CMSIS_6.git)
-  endif()
 
-  mcu_fetch_package(arm_cmsis_core
-    GIT_REPOSITORY ${arg_GIT_REPOSITORY}
-    GIT_TAG ${arg_GIT_TAG}
-    # Arm layout and vendor mirrors with a top-level Include/.
-    SPARSE_PATHS CMSIS/Core Include
+  mcu_use_package(arm_cmsis_core
+    SOURCE_DIR "${arg_SOURCE_DIR}"
+    CONTEXT "${context}"
     OUT_SOURCE_DIR source_dir
   )
   if(TARGET arm_cmsis_core)

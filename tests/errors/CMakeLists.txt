@@ -2,9 +2,8 @@
 # driven by tests/CMakeLists.txt. Every case except "ok" must stop with a
 # FATAL_ERROR whose text the test matches.
 #
-# No network: vendor packages are small fake trees written into the build
-# directory and handed to mcu_fetch_package() through
-# FETCHCONTENT_SOURCE_DIR_<NAME>.
+# Vendor packages are small fake trees written into the build directory and
+# registered by their directory, like real ones.
 
 cmake_minimum_required(VERSION 3.25)
 project(mcu_cmake_errors C ASM)
@@ -38,9 +37,6 @@ foreach(file
     empty_config/README)
   file(CONFIGURE OUTPUT "${fake}/${file}" CONTENT "")
 endforeach()
-set(FETCHCONTENT_SOURCE_DIR_SEGGER_RTT "${fake}/segger_rtt")
-set(FETCHCONTENT_SOURCE_DIR_SEGGER_SYSTEMVIEW "${fake}/segger_systemview")
-set(FETCHCONTENT_SOURCE_DIR_DEMO "${fake}/segger_rtt")
 
 # --- Shared setup -----------------------------------------------------------
 
@@ -55,9 +51,9 @@ endfunction()
 
 function(add_rtt_and_systemview)
   add_test_chip()
-  segger_fetch_rtt(GIT_TAG V8.58.0)
+  segger_use_rtt(SOURCE_DIR "${fake}/segger_rtt")
   segger_add_rtt(test::rtt CHIP test::chip)
-  segger_fetch_systemview(GIT_TAG V4.12.0)
+  segger_use_systemview(SOURCE_DIR "${fake}/segger_systemview")
 endfunction()
 
 add_library(fake_os STATIC IMPORTED)
@@ -115,11 +111,21 @@ elseif(CASE STREQUAL "linker_unknown_chip")
     STACK_SIZE 0x400 HEAP_SIZE 0)
 
 # Core: packages.
-elseif(CASE STREQUAL "package_version_conflict")
-  mcu_fetch_package(demo GIT_REPOSITORY https://example.invalid/demo.git GIT_TAG v1)
-  mcu_fetch_package(demo GIT_REPOSITORY https://example.invalid/demo.git GIT_TAG v2)
-elseif(CASE STREQUAL "package_not_fetched")
-  mcu_get_package_dir(demo dir "Call demo_fetch() first.")
+elseif(CASE STREQUAL "package_dir_conflict")
+  mcu_use_package(demo SOURCE_DIR "${fake}/segger_rtt")
+  mcu_use_package(demo SOURCE_DIR "${fake}/segger_systemview")
+elseif(CASE STREQUAL "package_not_registered")
+  mcu_get_package_dir(demo dir "Call demo_use() first.")
+elseif(CASE STREQUAL "package_no_dir")
+  mcu_use_package(demo)
+elseif(CASE STREQUAL "package_missing_dir")
+  mcu_use_package(demo SOURCE_DIR "${fake}/does_not_exist")
+elseif(CASE STREQUAL "package_wrong_dir")
+  mcu_use_package(demo SOURCE_DIR "${fake}/segger_rtt" REQUIRED_FILES SYSVIEW/SEGGER_SYSVIEW.c)
+elseif(CASE STREQUAL "flash_probe_rs_missing")
+  add_executable(fw "${CMAKE_BINARY_DIR}/main.c")
+  set(MCU_PROBE_RS_EXECUTABLE "${fake}/no-probe-rs" CACHE FILEPATH "" FORCE)
+  mcu_add_flash_target(flash FIRMWARE fw PROBE_RS_CHIP STM32F411CEUx)
 
 # Core: flash target.
 elseif(CASE STREQUAL "flash_no_chip")
@@ -129,20 +135,22 @@ elseif(CASE STREQUAL "flash_not_executable")
   mcu_add_flash_target(flash FIRMWARE interface_lib PROBE_RS_CHIP STM32F411CEUx)
 
 # SEGGER RTT.
-elseif(CASE STREQUAL "rtt_no_tag")
-  segger_fetch_rtt()
-elseif(CASE STREQUAL "rtt_before_fetch")
+elseif(CASE STREQUAL "rtt_no_dir")
+  segger_use_rtt()
+elseif(CASE STREQUAL "rtt_wrong_dir")
+  segger_use_rtt(SOURCE_DIR "${fake}/segger_systemview")
+elseif(CASE STREQUAL "rtt_before_use")
   add_test_chip()
   segger_add_rtt(test::rtt CHIP test::chip)
 elseif(CASE STREQUAL "rtt_config_without_header")
   add_test_chip()
-  segger_fetch_rtt(GIT_TAG V8.58.0)
+  segger_use_rtt(SOURCE_DIR "${fake}/segger_rtt")
   segger_add_rtt(test::rtt CHIP test::chip CONFIG empty_config)
 
 # SEGGER SystemView.
-elseif(CASE STREQUAL "sysview_before_fetch")
+elseif(CASE STREQUAL "sysview_before_use")
   add_test_chip()
-  segger_fetch_rtt(GIT_TAG V8.58.0)
+  segger_use_rtt(SOURCE_DIR "${fake}/segger_rtt")
   segger_add_rtt(test::rtt CHIP test::chip)
   segger_add_systemview(test::sysview RTT test::rtt)
 elseif(CASE STREQUAL "sysview_no_rtt")

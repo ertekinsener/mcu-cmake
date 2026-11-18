@@ -2,9 +2,8 @@
 #
 #   include(vendors/freertos/kernel)
 #
-#   freertos_fetch_kernel(
-#     GIT_TAG <tag|commit>          # chosen by the project, e.g. V11.3.2
-#     [GIT_REPOSITORY <url>])       # default: FreeRTOS/FreeRTOS-Kernel
+#   freertos_use_kernel(
+#     SOURCE_DIR <dir>)             # checkout of FreeRTOS/FreeRTOS-Kernel
 #
 #   freertos_add_kernel(<name>      # may be namespaced, e.g. board::rtos_cm7
 #     CHIP <chip target>            # provides the CPU flags
@@ -26,34 +25,22 @@
 
 include_guard(GLOBAL)
 
-if(NOT COMMAND mcu_fetch_package)
+if(NOT COMMAND mcu_use_package)
   message(FATAL_ERROR "vendors/freertos/kernel: include(mcu) first")
 endif()
 
-function(freertos_fetch_kernel)
-  cmake_parse_arguments(PARSE_ARGV 0 arg "" "GIT_REPOSITORY;GIT_TAG" "")
-  set(context "freertos_fetch_kernel()")
+function(freertos_use_kernel)
+  cmake_parse_arguments(PARSE_ARGV 0 arg "" "SOURCE_DIR" "")
+  set(context "freertos_use_kernel()")
 
   if(arg_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR "${context}: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}")
   endif()
-  if(NOT arg_GIT_TAG)
-    message(FATAL_ERROR "${context}: GIT_TAG is required (e.g. V11.3.2)")
-  endif()
-  if(NOT arg_GIT_REPOSITORY)
-    set(arg_GIT_REPOSITORY https://github.com/FreeRTOS/FreeRTOS-Kernel.git)
-  endif()
-
-  mcu_fetch_package(freertos_kernel
-    GIT_REPOSITORY ${arg_GIT_REPOSITORY}
-    GIT_TAG ${arg_GIT_TAG}
-    # Kernel sources are top-level files, always part of a sparse checkout.
-    SPARSE_PATHS include portable
-    OUT_SOURCE_DIR source_dir
+  mcu_use_package(freertos_kernel
+    SOURCE_DIR "${arg_SOURCE_DIR}"
+    REQUIRED_FILES tasks.c include/FreeRTOS.h
+    CONTEXT "${context}"
   )
-  if(NOT EXISTS "${source_dir}/tasks.c" OR NOT EXISTS "${source_dir}/include/FreeRTOS.h")
-    message(FATAL_ERROR "${context}: ${source_dir} is not a FreeRTOS kernel (tasks.c or include/FreeRTOS.h missing)")
-  endif()
 endfunction()
 
 function(freertos_add_kernel name)
@@ -79,7 +66,7 @@ function(freertos_add_kernel name)
   endif()
 
   mcu_get_package_dir(freertos_kernel kernel_dir
-    "Call freertos_fetch_kernel(GIT_TAG <tag>) first.")
+    "Call freertos_use_kernel(SOURCE_DIR <dir>) first.")
 
   # The config target must expose FreeRTOSConfig.h. Skipped when its include
   # directories use generator expressions.

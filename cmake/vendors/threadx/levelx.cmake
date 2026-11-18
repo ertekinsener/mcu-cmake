@@ -2,9 +2,8 @@
 #
 #   include(vendors/threadx/levelx)
 #
-#   threadx_fetch_levelx(
-#     GIT_TAG <tag|commit>          # chosen by the project
-#     [GIT_REPOSITORY <url>])       # default: eclipse-threadx/levelx
+#   threadx_use_levelx(
+#     SOURCE_DIR <dir>)             # checkout of eclipse-threadx/levelx
 #
 #   threadx_add_levelx(<name>       # may be namespaced, e.g. board::levelx_cm7
 #     KERNEL <threadx kernel target>
@@ -20,8 +19,8 @@ include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/kernel.cmake")
 
-function(threadx_fetch_levelx)
-  _threadx_fetch(threadx_levelx "threadx_fetch_levelx()" levelx common/inc/lx_api.h "common" ${ARGN})
+function(threadx_use_levelx)
+  _threadx_use(threadx_levelx "threadx_use_levelx()" common/inc/lx_api.h ${ARGN})
 endfunction()
 
 function(threadx_add_levelx name)
@@ -35,7 +34,7 @@ function(threadx_add_levelx name)
   if(arg_FILEX AND NOT TARGET ${arg_FILEX})
     message(FATAL_ERROR "${context}: FILEX '${arg_FILEX}' is not a target")
   endif()
-  mcu_get_package_dir(threadx_levelx dir "Call threadx_fetch_levelx(GIT_TAG <tag>) first.")
+  mcu_get_package_dir(threadx_levelx dir "Call threadx_use_levelx(SOURCE_DIR <dir>) first.")
 
   file(GLOB sources "${dir}/common/src/lx_*.c")
   if(arg_FILEX)

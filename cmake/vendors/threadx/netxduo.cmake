@@ -2,9 +2,8 @@
 #
 #   include(vendors/threadx/netxduo)
 #
-#   threadx_fetch_netxduo(
-#     GIT_TAG <tag|commit>          # chosen by the project
-#     [GIT_REPOSITORY <url>])       # default: eclipse-threadx/netxduo
+#   threadx_use_netxduo(
+#     SOURCE_DIR <dir>)             # checkout of eclipse-threadx/netxduo
 #
 #   threadx_add_netxduo(<name>      # may be namespaced, e.g. board::netx_cm7
 #     KERNEL <threadx kernel target>
@@ -23,9 +22,8 @@ include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/kernel.cmake")
 
-function(threadx_fetch_netxduo)
-  _threadx_fetch(threadx_netxduo "threadx_fetch_netxduo()" netxduo common/inc/nx_api.h
-    "common;ports;addons;nx_secure;crypto_libraries" ${ARGN})
+function(threadx_use_netxduo)
+  _threadx_use(threadx_netxduo "threadx_use_netxduo()" common/inc/nx_api.h ${ARGN})
 endfunction()
 
 function(threadx_add_netxduo name)
@@ -39,7 +37,7 @@ function(threadx_add_netxduo name)
   if(NOT arg_PORT)
     set(arg_PORT ${kernel_port})
   endif()
-  mcu_get_package_dir(threadx_netxduo dir "Call threadx_fetch_netxduo(GIT_TAG <tag>) first.")
+  mcu_get_package_dir(threadx_netxduo dir "Call threadx_use_netxduo(SOURCE_DIR <dir>) first.")
   _threadx_port_include("${context}" "${dir}" ${arg_PORT} nx_port.h port_include)
 
   file(GLOB sources "${dir}/common/src/*.c")

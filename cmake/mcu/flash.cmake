@@ -13,10 +13,11 @@
 # together. Several FIRMWARE entries cover multi-core parts (one image per
 # core) and bootloader + application.
 #
-# probe-rs is looked up when the target is created (cache variable
-# MCU_PROBE_RS_EXECUTABLE). Without it, configuring still works and the
-# target fails with a message when it is run, so build machines without
-# probe-rs are not affected.
+# probe-rs is not searched: the cache variable MCU_PROBE_RS_EXECUTABLE names
+# it (e.g. -DMCU_PROBE_RS_EXECUTABLE=$HOME/.cargo/bin/probe-rs). Without it,
+# configuring still works and the target fails with a message when it is
+# run, so build machines without probe-rs are not affected; a path that does
+# not exist is a FATAL_ERROR.
 
 include_guard(GLOBAL)
 
@@ -46,13 +47,16 @@ function(mcu_add_flash_target name)
     endif()
   endforeach()
 
-  find_program(MCU_PROBE_RS_EXECUTABLE probe-rs
-    DOC "probe-rs, used by mcu_add_flash_target()")
+  set(MCU_PROBE_RS_EXECUTABLE "" CACHE FILEPATH
+    "probe-rs, used by mcu_add_flash_target() (not searched in PATH)")
+  if(MCU_PROBE_RS_EXECUTABLE AND NOT EXISTS "${MCU_PROBE_RS_EXECUTABLE}")
+    message(FATAL_ERROR "${context}: MCU_PROBE_RS_EXECUTABLE ${MCU_PROBE_RS_EXECUTABLE} does not exist")
+  endif()
 
   if(NOT MCU_PROBE_RS_EXECUTABLE)
     add_custom_target(${name}
       COMMAND ${CMAKE_COMMAND} -E echo
-        "${name}: probe-rs not found. Install it (cargo install probe-rs-tools --locked) or set MCU_PROBE_RS_EXECUTABLE."
+        "${name}: MCU_PROBE_RS_EXECUTABLE is not set. Configure with -DMCU_PROBE_RS_EXECUTABLE=<path to probe-rs>."
       COMMAND ${CMAKE_COMMAND} -E false
       VERBATIM
     )

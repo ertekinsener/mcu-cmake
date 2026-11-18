@@ -36,18 +36,47 @@ jobs:
         run: |
           pipx install "cmake>=3.25,<5"
           pipx install ninja
-          echo "$HOME/arm-gnu-toolchain/bin" >> "$GITHUB_PATH"
 
       - name: Versions
         run: |
           cmake --version | head -1
           ninja --version
-          arm-none-eabi-gcc --version | head -1
+          ~/arm-gnu-toolchain/bin/arm-none-eabi-gcc --version | head -1
+
+      # mcu-cmake downloads nothing; the CI checks the packages out at the
+      # versions of examples/common/packages.cmake and passes their
+      # directories. Only the directories the modules read are checked out.
+      - name: Vendor packages
+        run: |
+          set -eu
+          get() {  # <dir> <repository> <tag> [sparse paths...]
+            dir=$1 repo=$2 tag=$3; shift 3
+            git clone --quiet --depth 1 --filter=blob:none --no-checkout \
+              --branch "$tag" "https://github.com/$repo.git" "packages/$dir"
+            if [ $# -gt 0 ]; then
+              git -C "packages/$dir" sparse-checkout set "$@"
+            fi
+            git -C "packages/$dir" checkout --quiet
+            # Named as in examples/common/packages.cmake: cmsis-core -> CMSIS_CORE_DIR.
+            echo "$(echo "$dir" | tr 'a-z-' 'A-Z_')_DIR=$PWD/packages/$dir" >> "$GITHUB_ENV"
+          }
+          get cmsis-core ARM-software/CMSIS_6 v6.1.0 CMSIS/Core
+          get st-cmsis-device-h7 STMicroelectronics/cmsis-device-h7 v1.10.7 Include Source
+          get st-hal-h7 STMicroelectronics/stm32h7xx-hal-driver v1.11.6 Inc Src
+          get freertos-kernel FreeRTOS/FreeRTOS-Kernel V11.3.2 include portable
+          get threadx-kernel eclipse-threadx/threadx v6.5.2.202603_rel common ports
+          get threadx-filex eclipse-threadx/filex v6.5.2.202603_rel common ports
+          get threadx-levelx eclipse-threadx/levelx v6.5.2.202603_rel common
+          get threadx-netxduo eclipse-threadx/netxduo v6.5.2.202603_rel common ports addons nx_secure crypto_libraries
+          get threadx-usbx eclipse-threadx/usbx v6.5.2.202603_rel common ports
+          get threadx-guix eclipse-threadx/guix v6.5.2.202603_rel common ports
+          get segger-rtt SEGGERMicro/RTT V8.58.0 RTT Config Syscalls
+          get segger-systemview SEGGERMicro/SystemView V4.12.0 SEGGER SYSVIEW Config Sample
 
       - name: Configure tests
-        run: cmake -S tests -B build/tests -G Ninja
+        run: cmake -S tests -B build/tests -G Ninja -DARM_TOOLCHAIN_PATH=$HOME/arm-gnu-toolchain
 
-      - name: Error handling tests (offline)
+      - name: Error handling tests
         run: ctest --test-dir build/tests -L errors -j4 --output-on-failure
 
       - name: Example builds, warnings as errors

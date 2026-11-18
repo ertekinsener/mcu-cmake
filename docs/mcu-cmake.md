@@ -3,13 +3,14 @@
 A small, target-based CMake module for bare-metal MCU firmware. The core is
 vendor-neutral; vendor packages (CMSIS, HAL, FreeRTOS, ThreadX, SEGGER RTT and
 SystemView, ...) live in separate modules,
-one file per package, and are fetched from upstream git at versions chosen by
-the project.
+one file per package, and are read from directories the project gives
+(submodules, unpacked vendor packs, local checkouts). Nothing is downloaded.
 
 - No device database: the project describes its chip with values from the
   datasheet / reference manual, and the module validates them.
-- No pinned versions: every vendor package takes a `GIT_TAG` from the
-  project.
+- No pinned versions and no downloads: every vendor package is a
+  `SOURCE_DIR` the project passes, so the version is whatever that directory
+  holds. Tools (compiler, probe-rs) are paths too; PATH is not searched.
 - Changing the MCU model or vendor changes the chip description and the
   vendor modules in the project, not the core.
 
@@ -37,31 +38,31 @@ Diagrams:
 | [cmake/mcu/arch/arm.cmake](../cmake/mcu/arch/arm.cmake) | Cortex-M flag handler used by `mcu_add_chip()` |
 | [cmake/mcu/linker.cmake](../cmake/mcu/linker.cmake) | `mcu_add_linker_script()` |
 | [cmake/mcu/linker/default.ld.in](../cmake/mcu/linker/default.ld.in) | Default linker script template. |
-| [cmake/mcu/package.cmake](../cmake/mcu/package.cmake) | `mcu_fetch_package()`: git fetch helper for vendor modules |
-| [cmake/mcu/git_sparse_fetch.cmake](../cmake/mcu/git_sparse_fetch.cmake) | Sparse partial clone script used by `mcu_fetch_package(SPARSE_PATHS ...)` |
+| [cmake/mcu/package.cmake](../cmake/mcu/package.cmake) | `mcu_use_package()`: registers a vendor package directory |
 | [cmake/mcu/runtime.cmake](../cmake/mcu/runtime.cmake) | `mcu_target_add_runtime()` and [runtime/](../cmake/mcu/runtime) sources |
 | [cmake/mcu/outputs.cmake](../cmake/mcu/outputs.cmake) | `mcu_add_firmware_outputs()` |
 | [cmake/mcu/flash.cmake](../cmake/mcu/flash.cmake) | `mcu_add_flash_target()` (probe-rs) |
 | [cmake/mcu/support_targets.cmake](../cmake/mcu/support_targets.cmake) | `mcu::cxx_bare_metal`, `mcu::newlib_nano`, `mcu::warnings` |
-| [cmake/vendors/arm/cmsis_core.cmake](../cmake/vendors/arm/cmsis_core.cmake) | `arm_fetch_cmsis_core()` |
-| [cmake/vendors/st/cmsis_device.cmake](../cmake/vendors/st/cmsis_device.cmake) | `st_fetch_cmsis_device()`, `st_add_cmsis_startup()` |
-| [cmake/vendors/st/hal.cmake](../cmake/vendors/st/hal.cmake) | `st_fetch_hal()`, `st_add_hal()` |
-| [cmake/vendors/freertos/kernel.cmake](../cmake/vendors/freertos/kernel.cmake) | `freertos_fetch_kernel()`, `freertos_add_kernel()` |
-| [cmake/vendors/threadx/kernel.cmake](../cmake/vendors/threadx/kernel.cmake) | `threadx_fetch_kernel()`, `threadx_add_kernel()` |
-| [cmake/vendors/threadx/filex.cmake](../cmake/vendors/threadx/filex.cmake) | `threadx_fetch_filex()`, `threadx_add_filex()` |
-| [cmake/vendors/threadx/levelx.cmake](../cmake/vendors/threadx/levelx.cmake) | `threadx_fetch_levelx()`, `threadx_add_levelx()` |
-| [cmake/vendors/threadx/netxduo.cmake](../cmake/vendors/threadx/netxduo.cmake) | `threadx_fetch_netxduo()`, `threadx_add_netxduo()` |
-| [cmake/vendors/threadx/usbx.cmake](../cmake/vendors/threadx/usbx.cmake) | `threadx_fetch_usbx()`, `threadx_add_usbx()` |
-| [cmake/vendors/threadx/guix.cmake](../cmake/vendors/threadx/guix.cmake) | `threadx_fetch_guix()`, `threadx_add_guix()` |
+| [cmake/vendors/arm/cmsis_core.cmake](../cmake/vendors/arm/cmsis_core.cmake) | `arm_use_cmsis_core()` |
+| [cmake/vendors/st/cmsis_device.cmake](../cmake/vendors/st/cmsis_device.cmake) | `st_use_cmsis_device()`, `st_add_cmsis_startup()` |
+| [cmake/vendors/st/hal.cmake](../cmake/vendors/st/hal.cmake) | `st_use_hal()`, `st_add_hal()` |
+| [cmake/vendors/freertos/kernel.cmake](../cmake/vendors/freertos/kernel.cmake) | `freertos_use_kernel()`, `freertos_add_kernel()` |
+| [cmake/vendors/threadx/kernel.cmake](../cmake/vendors/threadx/kernel.cmake) | `threadx_use_kernel()`, `threadx_add_kernel()` |
+| [cmake/vendors/threadx/filex.cmake](../cmake/vendors/threadx/filex.cmake) | `threadx_use_filex()`, `threadx_add_filex()` |
+| [cmake/vendors/threadx/levelx.cmake](../cmake/vendors/threadx/levelx.cmake) | `threadx_use_levelx()`, `threadx_add_levelx()` |
+| [cmake/vendors/threadx/netxduo.cmake](../cmake/vendors/threadx/netxduo.cmake) | `threadx_use_netxduo()`, `threadx_add_netxduo()` |
+| [cmake/vendors/threadx/usbx.cmake](../cmake/vendors/threadx/usbx.cmake) | `threadx_use_usbx()`, `threadx_add_usbx()` |
+| [cmake/vendors/threadx/guix.cmake](../cmake/vendors/threadx/guix.cmake) | `threadx_use_guix()`, `threadx_add_guix()` |
 | [cmake/vendors/threadx/common.cmake](../cmake/vendors/threadx/common.cmake) | Shared helpers of the ThreadX modules |
-| [cmake/vendors/segger/rtt.cmake](../cmake/vendors/segger/rtt.cmake) | `segger_fetch_rtt()`, `segger_add_rtt()` |
-| [cmake/vendors/segger/systemview.cmake](../cmake/vendors/segger/systemview.cmake) | `segger_fetch_systemview()`, `segger_add_systemview()`; ThreadX hooks in [systemview/](../cmake/vendors/segger/systemview) |
+| [cmake/vendors/segger/rtt.cmake](../cmake/vendors/segger/rtt.cmake) | `segger_use_rtt()`, `segger_add_rtt()` |
+| [cmake/vendors/segger/systemview.cmake](../cmake/vendors/segger/systemview.cmake) | `segger_use_systemview()`, `segger_add_systemview()`; ThreadX hooks in [systemview/](../cmake/vendors/segger/systemview) |
 | [tools/sysview-bridge](../tools/sysview-bridge) | Host tool: SystemView over probe-rs (IP recorder bridge, headless recording) |
 | [tests/](../tests) | CTest suite: error handling, example builds, on-board smoke tests ([Tests and CI](#tests-and-ci)) |
 | [.github/workflows/ci.yml](../.github/workflows/ci.yml) | CI: error tests, example builds, sysview-bridge build |
 
-Requirements: CMake 3.25+, git, arm-none-eabi-gcc with newlib-nano,
-binutils 2.38+ (for `READONLY` in the linker script).
+Requirements: CMake 3.25+, arm-none-eabi-gcc with newlib-nano, binutils
+2.38+ (for `READONLY` in the linker script). The toolchain file needs
+`ARM_TOOLCHAIN_PATH`, the directory that holds `bin/arm-none-eabi-gcc`.
 
 ## Usage
 
@@ -73,10 +74,10 @@ list(APPEND CMAKE_MODULE_PATH "<repo>/cmake")
 include(mcu)
 include(vendors/st/hal)   # also includes vendors/st/cmsis_device, vendors/arm/cmsis_core
 
-# Versions are the project's choice.
-arm_fetch_cmsis_core(GIT_TAG v6.1.0)
-st_fetch_cmsis_device(FAMILY H7 GIT_TAG v1.10.7)
-st_fetch_hal(FAMILY H7 GIT_TAG v1.11.6)
+# Package directories are the project's choice (here: submodules).
+arm_use_cmsis_core(SOURCE_DIR external/CMSIS_6)
+st_use_cmsis_device(FAMILY H7 SOURCE_DIR external/cmsis-device-h7)
+st_use_hal(FAMILY H7 SOURCE_DIR external/stm32h7xx-hal-driver)
 
 mcu_add_chip(stm32::H755ZI::CM7
   FAMILY H7
@@ -245,35 +246,32 @@ mcu_add_linker_script(<target>
 `RAM_REGION` is not in the chip's memory map, or a required argument is
 missing.
 
-### `mcu_fetch_package()`
+### `mcu_use_package()`
 
 ```
-mcu_fetch_package(<name>
-  GIT_REPOSITORY <url>
-  GIT_TAG <tag|commit>
-  [SPARSE_PATHS <dir>...]
+mcu_use_package(<name>
+  SOURCE_DIR <dir>
+  [REQUIRED_FILES <file>...]
+  [CONTEXT <text>]
   [OUT_SOURCE_DIR <var>])
 ```
 
 The building block for vendor modules.
 
-- With `SPARSE_PATHS` (used by all vendor modules): fetches only `GIT_TAG`
-  with depth 1 as a partial clone (`--filter=blob:none`) and a cone-mode
-  sparse checkout of the listed directories plus top-level files. Works for
-  tags and full commit hashes (on hosts that allow fetching reachable
-  commits by hash, such as GitHub and GitLab). A stamp file skips the fetch
-  on reconfigure. Example: GUIX drops from more than 300 MB (shallow clone,
-  not finished after 10 minutes) to 21 MB in 2 s.
-- Without `SPARSE_PATHS`: `GIT_TAG` is cloned shallow; a full 40-character
-  commit hash falls back to a full clone.
-- Only downloads; never calls `add_subdirectory()`, so repositories with
-  their own `CMakeLists.txt` do not inject targets.
-- Fetching the same `<name>` again with the same repository and tag is a
-  no-op; a different repository or tag is a `FATAL_ERROR`, so two parts of a
-  project cannot silently use different versions.
-- Local checkout instead of a download (offline work, patched drivers):
-  `-DFETCHCONTENT_SOURCE_DIR_<NAME>=/path`, `<NAME>` in upper case, e.g.
-  `FETCHCONTENT_SOURCE_DIR_ST_HAL_H7`.
+- Registers `<dir>` (absolute, or relative to the caller's source directory)
+  as package `<name>`; `mcu_get_package_dir()` returns it. Nothing is
+  downloaded and the directory is never added with `add_subdirectory()`, so
+  repositories with their own `CMakeLists.txt` neither inject targets nor
+  download their own dependencies.
+- `REQUIRED_FILES` are checked relative to `<dir>`, so a wrong directory
+  fails at configure time with the missing file in the message.
+- Registering the same `<name>` again with the same directory is a no-op; a
+  different directory is a `FATAL_ERROR`, so two parts of a project cannot
+  silently use different copies.
+- Where the directory comes from is the project's choice: git submodules
+  (versions pinned by the gitlinks), an unpacked vendor pack, a local
+  checkout with patches. A partial checkout is enough when it holds the
+  directories the module reads.
 
 ### `mcu_target_add_runtime()`
 
@@ -332,16 +330,15 @@ mcu_add_flash_target(<name>
 ## Vendor modules
 
 Each vendor package has its own file under `cmake/vendors/<vendor>/` and a
-`<vendor>_fetch_<package>()` function that takes the version from the
-project. Including a module also includes the modules it depends on. Every
-`<vendor>_add_<package>(<name> ...)` accepts a namespaced `<name>` (see
-[Target naming](#target-naming)), and every fetch is sparse: only the
-directories the module builds from are downloaded.
+`<vendor>_use_<package>(SOURCE_DIR <dir>)` function that registers the
+project's directory of it. Including a module also includes the modules it
+depends on. Every `<vendor>_add_<package>(<name> ...)` accepts a namespaced
+`<name>` (see [Target naming](#target-naming)).
 
 ### Arm: `vendors/arm/cmsis_core`
 
 ```
-arm_fetch_cmsis_core(GIT_TAG <tag|commit> [GIT_REPOSITORY <url>])
+arm_use_cmsis_core(SOURCE_DIR <dir>)
 ```
 
 Creates `arm::cmsis_core` (headers, `SYSTEM` include). Default repository:
@@ -352,7 +349,7 @@ Creates `arm::cmsis_core` (headers, `SYSTEM` include). Default repository:
 ### ST: `vendors/st/cmsis_device`
 
 ```
-st_fetch_cmsis_device(FAMILY <family> GIT_TAG <tag|commit> [GIT_REPOSITORY <url>])
+st_use_cmsis_device(FAMILY <family> SOURCE_DIR <dir>)
 
 st_add_cmsis_startup(<name>
   CHIP <chip target>
@@ -361,7 +358,7 @@ st_add_cmsis_startup(<name>
   [HAL <hal target>])
 ```
 
-- `st_fetch_cmsis_device()` creates `st::cmsis_device::<family>`, linked to
+- `st_use_cmsis_device()` creates `st::cmsis_device::<family>`, linked to
   `arm::cmsis_core`. Default repository:
   `STMicroelectronics/cmsis-device-<family>`.
 - `st_add_cmsis_startup()` creates the **OBJECT** library `<name>` with ST's
@@ -376,7 +373,7 @@ st_add_cmsis_startup(<name>
 ### ST: `vendors/st/hal`
 
 ```
-st_fetch_hal(FAMILY <family> GIT_TAG <tag|commit> [GIT_REPOSITORY <url>])
+st_use_hal(FAMILY <family> SOURCE_DIR <dir>)
 
 st_add_hal(<name>
   CHIP <chip target>
@@ -385,7 +382,7 @@ st_add_hal(<name>
   [LL_MODULES <module>...])
 ```
 
-- `st_fetch_hal()` default repository:
+- `st_use_hal()` default repository:
   `STMicroelectronics/stm32<family>xx-hal-driver`.
 - `st_add_hal()` creates the **STATIC** library `<name>`, compiled once with
   the chip's flags. Everything that uses the HAL links to this one library,
@@ -403,7 +400,7 @@ st_add_hal(<name>
 ### FreeRTOS: `vendors/freertos/kernel`
 
 ```
-freertos_fetch_kernel(GIT_TAG <tag|commit> [GIT_REPOSITORY <url>])
+freertos_use_kernel(SOURCE_DIR <dir>)
 
 freertos_add_kernel(<name>
   CHIP <chip target>
@@ -432,7 +429,7 @@ freertos_add_kernel(<name>
 ### ThreadX: `vendors/threadx/kernel`
 
 ```
-threadx_fetch_kernel(GIT_TAG <tag|commit> [GIT_REPOSITORY <url>])
+threadx_use_kernel(SOURCE_DIR <dir>)
 
 threadx_add_kernel(<name>
   CHIP <chip target>
@@ -466,7 +463,7 @@ threadx_add_kernel(<name>
 One file each under `vendors/threadx/`, same pattern:
 
 ```
-threadx_fetch_<component>(GIT_TAG <tag|commit> [GIT_REPOSITORY <url>])
+threadx_use_<component>(SOURCE_DIR <dir>)
 
 threadx_add_filex(<name>   KERNEL <kernel> [PORT <port>] [CONFIG <target>])
 threadx_add_levelx(<name>  KERNEL <kernel> [FILEX <filex>] [CONFIG <target>])
@@ -497,13 +494,13 @@ threadx_add_guix(<name>    KERNEL <kernel> [PORT <port>] [CONFIG <target>])
   storage) only with `FILEX`; `NETX` also adds the network part. The STM32
   device / host controller drivers are no longer part of the USBX
   repository.
-- GUIX: only `common/` and `ports/` are fetched; there is no GNU port for
+- GUIX: only `common/` and `ports/` are read; there is no GNU port for
   `cortex_m33`.
 
 ### SEGGER: `vendors/segger/rtt`
 
 ```
-segger_fetch_rtt(GIT_TAG <tag|commit> [GIT_REPOSITORY <url>])
+segger_use_rtt(SOURCE_DIR <dir>)
 
 segger_add_rtt(<name>
   CHIP <chip target>
@@ -538,7 +535,7 @@ segger_add_rtt(<name>
 ### SEGGER: `vendors/segger/systemview`
 
 ```
-segger_fetch_systemview(GIT_TAG <tag|commit> [GIT_REPOSITORY <url>])
+segger_use_systemview(SOURCE_DIR <dir>)
 
 segger_add_systemview(<name>
   RTT <rtt target>
@@ -547,7 +544,7 @@ segger_add_systemview(<name>
 ```
 
 - Default repository: `SEGGERMicro/SystemView` (tags such as `V4.12.0`).
-  Sparse fetch of `SEGGER`, `SYSVIEW`, `Config` and `Sample`.
+  Reads `SEGGER`, `SYSVIEW`, `Config` and `Sample`.
 - Creates a **STATIC** library with the SystemView core, built with the chip
   flags of the RTT target it links. SystemView records into its own RTT up /
   down channel pair named `SysView` (allocated at init, channel 1 with the
@@ -621,11 +618,11 @@ tools/sysview-bridge/target/release/sysview-bridge --chip STM32H755ZITx \
 
 ### Vendor module errors
 
-`FATAL_ERROR` when: `GIT_TAG` or `FAMILY` is missing, the call order is
-wrong (`st_fetch_cmsis_device()` before `arm_fetch_cmsis_core()`,
+`FATAL_ERROR` when: `SOURCE_DIR` or `FAMILY` is missing, the call order is
+wrong (`st_use_cmsis_device()` before `arm_use_cmsis_core()`,
 `st_add_hal()` / `st_add_cmsis_startup()` / `freertos_add_kernel()` /
 `threadx_add_kernel()` / `threadx_add_<component>()` / `segger_add_rtt()` /
-`segger_add_systemview()` before the matching fetch), a missing
+`segger_add_systemview()` before the matching `*_use_*()`), a missing
 `SEGGER_RTT_Conf.h` or `SEGGER_SYSVIEW_Conf.h` in a `CONFIG`, a SystemView
 `OS` without `OS_TARGET` (or the reverse) or an unknown `OS` (the message
 lists the `Sample/` directories), an `OS_TARGET` that is not a static
@@ -634,16 +631,16 @@ available ports), a component `KERNEL` that was not created by
 `threadx_add_kernel()`, an unknown NetX Duo addon or USBX part, USBX
 `PARTS network` without `NETX`, a FreeRTOS MPU port, an invalid `HEAP`, a
 missing `FreeRTOSConfig.h`, `tx_user.h` or component `*_user.h`, a
-package is fetched twice with different versions, the fetched repository
-does not look like the expected package, the chip has no `FAMILY`, the HAL
+package is registered twice with different directories, the directory does
+not look like the expected package (the message names the missing file), the chip has no `FAMILY`, the HAL
 config header is missing, or a HAL / LL module, startup or system file does
 not exist (the message lists what is available).
 
 ### Adding another vendor
 
 1. Add `cmake/vendors/<vendor>/<package>.cmake` with a
-   `<vendor>_fetch_<package>(GIT_TAG ...)` function built on
-   `mcu_fetch_package()`.
+   `<vendor>_use_<package>(SOURCE_DIR ...)` function built on
+   `mcu_use_package()`.
 2. Create header-only INTERFACE targets for headers, STATIC libraries for
    drivers (linked to the chip target), and an OBJECT library for startup
    code that calls `mcu_target_add_runtime()`.
@@ -660,7 +657,7 @@ What changes when the firmware moves:
 | Move | Project changes | Module changes |
 |---|---|---|
 | Other ST model, same family | `mcu_add_chip()` values, startup file | none |
-| Other ST family (e.g. H7 -> F4) | chip values, `FAMILY`, package `GIT_TAG`s, HAL config header, startup / system file | none |
+| Other ST family (e.g. H7 -> F4) | chip values, `FAMILY`, package directories, HAL config header, startup / system file | none |
 | Other Cortex-M vendor | chip values, vendor module calls, application drivers | a `vendors/<vendor>/` module if none exists |
 | Other architecture | toolchain, chip `ARCH` / values | toolchain file and `arch/` handler |
 
@@ -891,12 +888,6 @@ package): NetX Duo with `ADDONS dhcp dns mqtt sntp SECURE` (879 objects),
 USBX without dependencies (832 objects, no CDC-ECM / host storage) and with
 `NETX` + `FILEX` (919 objects), LevelX without FileX.
 - The flash LOAD segment is `R E`, not RWX.
-- With sparse fetches the FreeRTOS example downloads about 93 MB (CMSIS_6
-  3.8 MB, cmsis-device-h7 47 MB, HAL 18 MB, FreeRTOS-Kernel 24 MB, including
-  `.git`) and configures in about 17 s here (55 s with full shallow
-  clones). The ThreadX example adds the kernel (49 MB), FileX (3.2 MB),
-  LevelX (1.2 MB), NetX Duo (30 MB), USBX (14 MB) and GUIX (21 MB); about
-  42 s.
 
 ## Tests and CI
 
@@ -904,30 +895,34 @@ USBX without dependencies (832 objects, no CDC-ECM / host storage) and with
 uses the cross toolchain only inside the tests.
 
 ```
-cmake -S tests -B build/tests -G Ninja
-ctest --test-dir build/tests -L errors -j8           # offline, seconds
+cmake -S tests -B build/tests -G Ninja -DARM_TOOLCHAIN_PATH=<root> \
+  -DCMSIS_CORE_DIR=<dir> ...                         # package directories
+ctest --test-dir build/tests -L errors -j8           # seconds
 ctest --test-dir build/tests -L build -j2            # all examples, minutes
-cmake build/tests -DMCU_HARDWARE_TESTS=ON
+cmake build/tests -DMCU_HARDWARE_TESTS=ON -DMCU_PROBE_RS_EXECUTABLE=<path> \
+  -DMCU_TEST_PYTHON=<path> -DMCU_TEST_CARGO=<path>
 ctest --test-dir build/tests -L hardware             # board connected
 ```
 
 | Label | Tests | What they check |
 |---|---|---|
-| `errors` | 26 | Configure-only runs of [tests/errors](../tests/errors): one valid project (`errors.ok`) and 25 misuses of the core and the SEGGER modules, each matched against its `FATAL_ERROR` text. Offline: the vendor packages are fake trees passed through `FETCHCONTENT_SOURCE_DIR_<NAME>`. |
-| `build` | 6 | Each example in Debug and MinSizeRel with `CMAKE_COMPILE_WARNING_AS_ERROR` and `-Wl,--fatal-warnings` (test trees only); the output is also scanned for `warning:`. MinSizeRel reuses all packages of its Debug tree. |
+| `errors` | 31 | Configure-only runs of [tests/errors](../tests/errors): one valid project (`errors.ok`) and 30 misuses of the core and the SEGGER modules, each matched against its `FATAL_ERROR` text. The vendor packages are fake trees registered by their directory. |
+| `build` | 6 | Each example in Debug and MinSizeRel with `CMAKE_COMPILE_WARNING_AS_ERROR` and `-Wl,--fatal-warnings` (test trees only); the output is also scanned for `warning:`. The package directories (`CMSIS_CORE_DIR`, ... as in [examples/common/packages.cmake](../examples/common/packages.cmake)) are passed to every example. |
 | `hardware` | 1 + 3 | Builds sysview-bridge, then per example ([smoke.py](../tests/hardware/smoke.py)): `flash` target, a 3 s `sysview-bridge --record` of both cores, and checks of the SystemView stream and RTT log (system description, task names, RTT start / blink lines, the ThreadX middleware summary, no overrun warning in the SystemView example). One board: `RESOURCE_LOCK`. |
 
 - `CMAKE_LINK_WARNING_AS_ERROR` does not work with this toolchain file: it
   detects the compiler without linking, so CMake does not know the linker
   and adds no flag. The build tests pass `-Wl,--fatal-warnings` instead.
-- `MCU_TEST_DEPS_FROM=<dir>` lets the Debug builds take already fetched
-  `*-src` package trees (e.g. `examples/h755zi-threadx/build/debug/_deps`)
-  instead of cloning.
-- The hardware tests use the Debug trees of the build tests and need
-  probe-rs, Python 3.9+ and a NUCLEO-H755ZI-Q (any probe-rs probe).
+- The examples are built with the generator of the test tree.
+- The hardware tests use the Debug trees of the build tests and need the
+  paths of probe-rs (`MCU_PROBE_RS_EXECUTABLE`), Python 3.9+
+  (`MCU_TEST_PYTHON`) and cargo (`MCU_TEST_CARGO`), and a NUCLEO-H755ZI-Q
+  (any probe-rs probe).
 - [CI](../.github/workflows/ci.yml) (GitHub Actions, Ubuntu 24.04) installs
   the Arm GNU Toolchain 15.2.rel1 (checksum verified, cached), CMake and
-  Ninja, runs the `errors` and `build` tests, and builds sysview-bridge.
+  Ninja, checks the vendor packages out with git (partial, sparse) at the
+  versions of `examples/common/packages.cmake`, runs the `errors` and `build`
+  tests with their directories, and builds sysview-bridge.
 
 ## Toolchain pitfalls
 
@@ -1004,10 +999,6 @@ the checks stay active in Debug, and a failure stops in the debugger.
   to that once the HAL is used beyond simple GPIO.
 - `stm32h7xx_hal_conf.h` is the unmodified template; set `HSE_VALUE` and
   disable unused modules for the real board.
-- Packages are cloned per build tree (Debug and Release each clone once).
-  Use `FETCHCONTENT_SOURCE_DIR_*` to share one local copy.
-- Fetching by commit hash is tested for sparse fetches (depth 1); the
-  non-sparse path (full clone) is not exercised.
 - Defining the same chip twice is a `FATAL_ERROR`, also when two
   subprojects of one superbuild do it.
 - `probe-rs attach` cannot show the CM4's RTT log: its STM32H755 memory map

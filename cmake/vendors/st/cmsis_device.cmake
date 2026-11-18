@@ -2,13 +2,13 @@
 #
 #   include(vendors/st/cmsis_device)
 #
-#   st_fetch_cmsis_device(
+#   st_use_cmsis_device(
 #     FAMILY <family>               # e.g. H7, F4, G4
-#     GIT_TAG <tag|commit>          # chosen by the project, e.g. v1.10.7
-#     [GIT_REPOSITORY <url>])       # default: STMicroelectronics/cmsis-device-<family>
+#     SOURCE_DIR <dir>)             # e.g. a checkout of
+#                                   # STMicroelectronics/cmsis-device-<family>
 #
 # Creates the header-only target st::cmsis_device::<family>, linked to
-# arm::cmsis_core (call arm_fetch_cmsis_core() first).
+# arm::cmsis_core (call arm_use_cmsis_core() first).
 #
 #   st_add_cmsis_startup(<name>     # may be namespaced, e.g. board::startup_cm7
 #     CHIP <chip target>            # chip with FAMILY set
@@ -36,9 +36,9 @@ function(_st_chip_family context chip out_var)
   set(${out_var} ${family} PARENT_SCOPE)
 endfunction()
 
-function(st_fetch_cmsis_device)
-  cmake_parse_arguments(PARSE_ARGV 0 arg "" "FAMILY;GIT_REPOSITORY;GIT_TAG" "")
-  set(context "st_fetch_cmsis_device(${arg_FAMILY})")
+function(st_use_cmsis_device)
+  cmake_parse_arguments(PARSE_ARGV 0 arg "" "FAMILY;SOURCE_DIR" "")
+  set(context "st_use_cmsis_device(${arg_FAMILY})")
 
   if(arg_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR "${context}: unexpected arguments: ${arg_UNPARSED_ARGUMENTS}")
@@ -46,31 +46,19 @@ function(st_fetch_cmsis_device)
   if(NOT arg_FAMILY MATCHES "^[A-Z][A-Z0-9]+$")
     message(FATAL_ERROR "${context}: FAMILY is required, upper case (e.g. H7)")
   endif()
-  if(NOT arg_GIT_TAG)
-    message(FATAL_ERROR "${context}: GIT_TAG is required (e.g. v1.10.7)")
-  endif()
   if(NOT TARGET arm::cmsis_core)
-    message(FATAL_ERROR "${context}: call arm_fetch_cmsis_core(GIT_TAG <tag>) first")
+    message(FATAL_ERROR "${context}: call arm_use_cmsis_core(SOURCE_DIR <dir>) first")
   endif()
 
   string(TOLOWER ${arg_FAMILY} family_l)
-  if(NOT arg_GIT_REPOSITORY)
-    set(arg_GIT_REPOSITORY https://github.com/STMicroelectronics/cmsis-device-${family_l}.git)
-  endif()
-
-  mcu_fetch_package(st_cmsis_device_${family_l}
-    GIT_REPOSITORY ${arg_GIT_REPOSITORY}
-    GIT_TAG ${arg_GIT_TAG}
-    SPARSE_PATHS Include Source
+  mcu_use_package(st_cmsis_device_${family_l}
+    SOURCE_DIR "${arg_SOURCE_DIR}"
+    REQUIRED_FILES Include/stm32${family_l}xx.h
+    CONTEXT "${context}"
     OUT_SOURCE_DIR source_dir
   )
   if(TARGET st_cmsis_device_${family_l})
     return()
-  endif()
-
-  if(NOT EXISTS "${source_dir}/Include/stm32${family_l}xx.h")
-    message(FATAL_ERROR "${context}: ${source_dir} is not an ST CMSIS device package "
-      "(Include/stm32${family_l}xx.h missing)")
   endif()
 
   add_library(st_cmsis_device_${family_l} INTERFACE)
@@ -102,7 +90,7 @@ function(st_add_cmsis_startup name)
   _st_chip_family("${context}" ${arg_CHIP} family)
   string(TOLOWER ${family} family_l)
   mcu_get_package_dir(st_cmsis_device_${family_l} device_dir
-    "Call st_fetch_cmsis_device(FAMILY ${family} GIT_TAG <tag>) first.")
+    "Call st_use_cmsis_device(FAMILY ${family} SOURCE_DIR <dir>) first.")
   set(templates "${device_dir}/Source/Templates")
 
   if(IS_ABSOLUTE "${arg_STARTUP}")

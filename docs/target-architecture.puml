@@ -26,7 +26,7 @@ package "cmake/mcu (vendor-neutral core)" {
   [mcu_add_chip()\nvalues from datasheet,\nvalidated, no database] as ADDCHIP
   [mcu_add_linker_script()\nconfigure_file(default.ld.in)] as ADDLD
   [mcu_add_firmware_outputs()] as OUTPUTS
-  [mcu_fetch_package()\ngit, version from project] as FETCH
+  [mcu_use_package()\ndirectory given by the project] as PKG
   [mcu_target_add_runtime()\n_init/_fini stubs, assert trap,\n-nostartfiles] as RUNTIME
   [mcu::cxx_bare_metal] as CXX
   [mcu::newlib_nano] as NANO
@@ -34,16 +34,16 @@ package "cmake/mcu (vendor-neutral core)" {
 }
 
 package "cmake/vendors/arm + st + freertos + threadx + segger" {
-  [arm_fetch_cmsis_core()] as FETCHCORE
-  [st_fetch_cmsis_device()\nst_add_cmsis_startup()] as ADDSTARTUP
-  [st_fetch_hal()\nst_add_hal()] as ADDHAL
-  [freertos_fetch_kernel()\nfreertos_add_kernel()] as ADDRTOS
-  [threadx_fetch_kernel()\nthreadx_add_kernel()] as ADDTX
-  [segger_fetch_rtt()\nsegger_add_rtt()] as ADDRTT
-  [segger_fetch_systemview()\nsegger_add_systemview()] as ADDSV
+  [arm_use_cmsis_core()] as USECORE
+  [st_use_cmsis_device()\nst_add_cmsis_startup()] as ADDSTARTUP
+  [st_use_hal()\nst_add_hal()] as ADDHAL
+  [freertos_use_kernel()\nfreertos_add_kernel()] as ADDRTOS
+  [threadx_use_kernel()\nthreadx_add_kernel()] as ADDTX
+  [segger_use_rtt()\nsegger_add_rtt()] as ADDRTT
+  [segger_use_systemview()\nsegger_add_systemview()] as ADDSV
 }
 
-cloud "Upstream git\n(tags chosen in the example)" {
+folder "Vendor package directories\n(given by the project)" {
   [ARM-software/CMSIS_6 v6.1.0] as U_CORE
   [cmsis-device-h7 v1.10.7] as U_DEV
   [stm32h7xx-hal-driver v1.11.6] as U_HAL
@@ -78,22 +78,22 @@ ADDCHIP ..> CM7CHIP : creates
 ADDCHIP ..> CM4CHIP : creates
 ADDHAL ..> HAL7 : creates
 ADDSTARTUP ..> START7 : creates
-FETCHCORE ..> FETCH
-ADDTX ..> FETCH
-ADDSTARTUP ..> FETCH
-ADDHAL ..> FETCH
-ADDRTOS ..> FETCH
+USECORE ..> PKG
+ADDTX ..> PKG
+ADDSTARTUP ..> PKG
+ADDHAL ..> PKG
+ADDRTOS ..> PKG
 ADDRTOS ..> RTOS7 : creates
-FETCH ..> U_RTOS
-FETCH ..> U_SEGGER
-ADDRTT ..> FETCH
-ADDSV ..> FETCH
+PKG ..> U_RTOS
+PKG ..> U_SEGGER
+ADDRTT ..> PKG
+ADDSV ..> PKG
 ADDRTT ..> RTT7 : creates
 ADDSV ..> SV7 : creates
-FETCH ..> U_CORE
-FETCH ..> U_DEV
-FETCH ..> U_HAL
-FETCHCORE ..> CMSISCORE : creates
+PKG ..> U_CORE
+PKG ..> U_DEV
+PKG ..> U_HAL
+USECORE ..> CMSISCORE : creates
 ADDSTARTUP ..> CMSISDEV : creates
 ADDSTARTUP ..> RUNTIME : uses
 

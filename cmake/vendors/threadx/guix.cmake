@@ -2,9 +2,8 @@
 #
 #   include(vendors/threadx/guix)
 #
-#   threadx_fetch_guix(
-#     GIT_TAG <tag|commit>          # chosen by the project
-#     [GIT_REPOSITORY <url>])       # default: eclipse-threadx/guix
+#   threadx_use_guix(
+#     SOURCE_DIR <dir>)             # checkout of eclipse-threadx/guix
 #
 #   threadx_add_guix(<name>         # may be namespaced, e.g. board::guix_cm7
 #     KERNEL <threadx kernel target>
@@ -13,15 +12,16 @@
 #
 # Creates a STATIC library built with the kernel's chip flags. The display
 # driver and the generated GUIX Studio resources are the application's.
-# Only common/ and ports/ are fetched: the full repository (GUIX Studio,
-# tests) is several hundred MB.
+# Only common/ and ports/ are read: a checkout limited to them (sparse
+# checkout) is enough, the full repository (GUIX Studio, tests) is several
+# hundred MB.
 
 include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/kernel.cmake")
 
-function(threadx_fetch_guix)
-  _threadx_fetch(threadx_guix "threadx_fetch_guix()" guix common/inc/gx_api.h "common;ports" ${ARGN})
+function(threadx_use_guix)
+  _threadx_use(threadx_guix "threadx_use_guix()" common/inc/gx_api.h ${ARGN})
 endfunction()
 
 function(threadx_add_guix name)
@@ -35,7 +35,7 @@ function(threadx_add_guix name)
   if(NOT arg_PORT)
     set(arg_PORT ${kernel_port})
   endif()
-  mcu_get_package_dir(threadx_guix dir "Call threadx_fetch_guix(GIT_TAG <tag>) first.")
+  mcu_get_package_dir(threadx_guix dir "Call threadx_use_guix(SOURCE_DIR <dir>) first.")
   _threadx_port_include("${context}" "${dir}" ${arg_PORT} gx_port.h port_include)
 
   file(GLOB sources "${dir}/common/src/*.c")

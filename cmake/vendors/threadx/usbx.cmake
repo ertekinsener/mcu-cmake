@@ -2,9 +2,8 @@
 #
 #   include(vendors/threadx/usbx)
 #
-#   threadx_fetch_usbx(
-#     GIT_TAG <tag|commit>          # chosen by the project
-#     [GIT_REPOSITORY <url>])       # default: eclipse-threadx/usbx
+#   threadx_use_usbx(
+#     SOURCE_DIR <dir>)             # checkout of eclipse-threadx/usbx
 #
 #   threadx_add_usbx(<name>         # may be namespaced, e.g. board::usbx_cm7
 #     KERNEL <threadx kernel target>
@@ -31,8 +30,8 @@ include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/kernel.cmake")
 
-function(threadx_fetch_usbx)
-  _threadx_fetch(threadx_usbx "threadx_fetch_usbx()" usbx common/core/inc/ux_api.h "common;ports" ${ARGN})
+function(threadx_use_usbx)
+  _threadx_use(threadx_usbx "threadx_use_usbx()" common/core/inc/ux_api.h ${ARGN})
 endfunction()
 
 function(threadx_add_usbx name)
@@ -51,7 +50,7 @@ function(threadx_add_usbx name)
   if(NOT arg_PORT)
     set(arg_PORT ${kernel_port})
   endif()
-  mcu_get_package_dir(threadx_usbx dir "Call threadx_fetch_usbx(GIT_TAG <tag>) first.")
+  mcu_get_package_dir(threadx_usbx dir "Call threadx_use_usbx(SOURCE_DIR <dir>) first.")
   _threadx_port_include("${context}" "${dir}" ${arg_PORT} ux_port.h port_include)
 
   # Parts are the common/usbx_<part> directories.
